@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dokploy vs Coolify: RAM, CPU and Disk Measured on a Clean Server (2026)</title>
+<meta name="description" content="We installed Coolify 4.7.10 and Dokploy 0.31.4 on identical clean 4 vCPU servers: 475 vs 522 MiB idle RAM, 2.4 vs 5.4 GB disk, 48 vs 74 s install. Which VPS to buy.">
+<link rel="canonical" href="https://selfhostlab.org/dokploy-vs-coolify/">
+<link rel="stylesheet" href="../style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"TechArticle","headline":"Dokploy vs Coolify: RAM, CPU and disk measured on a clean server","datePublished":"2026-11-29","dateModified":"2026-11-29","author":{"@type":"Organization","name":"SelfHostLab"},"publisher":{"@type":"Organization","name":"SelfHostLab"},"mainEntityOfPage":"https://selfhostlab.org/dokploy-vs-coolify/","dependencies":"Coolify 4.7.10, Dokploy 0.31.4"},
+{"@type":"Dataset","name":"Coolify 4.7.10 and Dokploy 0.31.4 idle resource usage","description":"Install time, idle memory and CPU per container (12 docker stats samples), disk added and listening ports of Coolify and Dokploy, each installed with its official script on a fresh 4 vCPU / 16 GB Ubuntu 26.04 GitHub Actions runner, 29 November 2026.","creator":{"@type":"Organization","name":"SelfHostLab"},"temporalCoverage":"2026-11-29","url":"https://github.com/ricco020/paas-bench-runner","variableMeasured":["install time (s)","idle memory per container (MiB)","CPU per container (%)","disk added (MB)"]},
+{"@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"Which uses less RAM, Coolify or Dokploy?","acceptedAnswer":{"@type":"Answer","text":"On a clean 4 vCPU server with nothing deployed, Coolify 4.7.10 containers used 475 MiB at idle and Dokploy 0.31.4 used 522 MiB. The system as a whole grew by about 600 MB for both. The difference is small: neither fits comfortably on a 1 GB VPS once you deploy an app."}},
+{"@type":"Question","name":"How much disk do Coolify and Dokploy need?","acceptedAnswer":{"@type":"Answer","text":"Installing Coolify added 2.4 GB to the disk (6 images, the largest is the 866 MB Coolify image). Dokploy added 5.4 GB, mostly its own 4.55 GB image. Plan at least 20 GB free before your apps and their images."}},
+{"@type":"Question","name":"Does Dokploy use Docker Swarm?","acceptedAnswer":{"@type":"Answer","text":"Yes. The official Dokploy installer turned the node into a Docker Swarm manager (ports 2377 and 7946 opened) and runs Dokploy and PostgreSQL as Swarm services behind Traefik. Coolify left Swarm inactive and runs plain containers with its own Traefik proxy."}},
+{"@type":"Question","name":"What VPS size should I buy for Coolify or Dokploy?","acceptedAnswer":{"@type":"Answer","text":"The panel alone takes about 600 MB on top of the operating system. With one or two small apps, 4 GB of RAM is the comfortable size, 2 GB is the floor. If you plan a database and a few services, 8 GB."}}]}
+]}
+</script>
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="../">self<b>host</b>lab</a><span class="tag">measured on a real VPS, not copied from docs</span></div></header>
+<main class="wrap">
+<h1>Dokploy vs Coolify, measured on a clean server</h1>
+<p class="meta">Coolify 4.7.10 · Dokploy 0.31.4 · official installers · 2 identical fresh servers · tested 29 Nov 2026</p>
+<div class="verdict"><strong>Short answer.</strong> With nothing deployed, <strong>Coolify used 475 MiB</strong> of RAM across 6 containers and <strong>Dokploy 522 MiB</strong> across 3. Coolify installed in <strong>48 s</strong> and added <strong>2.4 GB</strong> of disk, Dokploy took <strong>74 s</strong> and <strong>5.4 GB</strong>. Both added about <strong>600 MB</strong> to the system: a <strong>4 GB VPS</strong> is the comfortable size for either, 2 GB the floor.<br>
+<a class="cta" href="https://www.tkqlhce.com/click-101933542-17389597?sid=selfhostlab-paas-bf" rel="sponsored noopener" target="_blank">See Contabo 4 vCPU / 8 GB VPS →</a></div>
+
+<p class="lede">Comparisons of Dokploy and Coolify quote RAM figures that disagree with each other and never say on which machine they were read. We ran each official installer on its own fresh server, same image, same size, then read every container with <code>docker stats</code> twelve times over a minute, two minutes after the dashboard answered. The scripts and the raw logs are public.</p>
+
+<h2>Idle resources, side by side</h2>
+<div class="tbl"><table>
+<tr><th>Measure</th><th>Coolify 4.7.10</th><th>Dokploy 0.31.4</th></tr>
+<tr><td>Install time (official script, Docker already present)</td><td class="n"><b>48 s</b></td><td class="n"><b>74 s</b></td></tr>
+<tr><td>Containers after install</td><td class="n">6</td><td class="n">3 (Swarm services + Traefik)</td></tr>
+<tr><td>Idle RAM, all panel containers (mean of 12 samples)</td><td class="n"><b>475 MiB</b></td><td class="n"><b>522 MiB</b></td></tr>
+<tr><td>Whole system RAM growth (<code>free</code>, before vs after)</td><td class="n">+590 MB (919 to 1 510)</td><td class="n">+585 MB (982 to 1 567)</td></tr>
+<tr><td>Idle CPU, sum of containers (100 % = 1 core)</td><td class="n">3.0 %</td><td class="n">0.6 %</td></tr>
+<tr><td>Disk added</td><td class="n"><b>2.4 GB</b></td><td class="n"><b>5.4 GB</b></td></tr>
+<tr><td>Docker Swarm</td><td class="n">inactive</td><td class="n">active (manager)</td></tr>
+<tr><td>Ports opened</td><td class="n">80, 443, 8000, 6001, 6002, 8080</td><td class="n">80, 443, 3000, 2377, 7946</td></tr>
+</table></div>
+<p class="note">Server: GitHub Actions hosted runner, 4 vCPU, 16 GB RAM, Ubuntu 26.04.1, Docker 29.4.2, a fresh machine for each panel. "Idle" = dashboard reachable, no app deployed, no account created. Disk = used space on / before and after install.</p>
+
+<h2>Where the memory goes</h2>
+<div class="tbl"><table>
+<tr><th>Coolify container</th><th>RAM</th><th>CPU</th><th>Dokploy container</th><th>RAM</th><th>CPU</th></tr>
+<tr><td>coolify (Laravel app)</td><td class="n">405 MiB</td><td class="n">0.78 %</td><td>dokploy (Next.js app)</td><td class="n">461 MiB</td><td class="n">0.49 %</td></tr>
+<tr><td>coolify-db (PostgreSQL 15)</td><td class="n">38 MiB</td><td class="n">0.69 %</td><td>dokploy-postgres (PostgreSQL 16)</td><td class="n">43 MiB</td><td class="n">0.00 %</td></tr>
+<tr><td>coolify-proxy (Traefik 3.8)</td><td class="n">22 MiB</td><td class="n">0.52 %</td><td>dokploy-traefik (Traefik 3.7)</td><td class="n">18 MiB</td><td class="n">0.09 %</td></tr>
+<tr><td>coolify-redis</td><td class="n">6 MiB</td><td class="n">1.02 %</td><td colspan="3" rowspan="2"></td></tr>
+<tr><td>coolify-sentinel</td><td class="n">3 MiB</td><td class="n">0.03 %</td></tr>
+</table></div>
+<p>The two panels cost about the same in RAM: one application server around 400 to 460 MiB, a small PostgreSQL and Traefik. Coolify spends a little more CPU at rest (Redis queue and its monitoring agent, Sentinel), Dokploy ships a much heavier image on disk. Neither number changes the VPS you need; your apps will.</p>
+
+<figure>
+<svg viewBox="0 0 640 220" role="img" aria-label="Bar chart of idle RAM and disk added for Coolify and Dokploy">
+<rect width="640" height="220" fill="#fbf8f0" stroke="#1d1b16"/>
+<g font-family="JetBrains Mono,monospace" font-size="12" fill="#1d1b16">
+<text x="20" y="30">Idle RAM (MiB)</text>
+<rect x="150" y="45" width="190" height="22" fill="#1d1b16"/><text x="350" y="61">Coolify 475</text>
+<rect x="150" y="75" width="209" height="22" fill="#d9480f"/><text x="369" y="91">Dokploy 522</text>
+<text x="20" y="135">Disk added (GB)</text>
+<rect x="150" y="150" width="96" height="22" fill="#1d1b16"/><text x="256" y="166">Coolify 2.4</text>
+<rect x="150" y="180" width="216" height="22" fill="#d9480f"/><text x="376" y="196">Dokploy 5.4</text>
+</g></svg>
+<figcaption>Idle RAM (scale 1 px = 2.5 MiB) and disk added (1 px = 25 MB), drawn to scale. Our measurements, 29 Nov 2026.</figcaption>
+</figure>
+
+<h2>Which VPS for which use</h2>
+<div class="tbl"><table>
+<tr><th>You plan to run</th><th>RAM to buy</th><th>Why (from our numbers)</th><th>Example plan (price read on the provider site)</th></tr>
+<tr><td>The panel and 1 or 2 static sites or small apps</td><td class="n">2 GB minimum, 4 GB better</td><td>About 600 MB for the panel plus the OS, leaving little room for builds on 2 GB</td><td>Hostinger KVM 1: 1 vCPU, 4 GB, $6.49/mo on 24 months, renews $11.99/mo (read 20 Nov 2026)</td></tr>
+<tr><td>Several apps, a database, <a href="../n8n-self-hosted-requirements/">n8n</a> (555 to 850 MB measured)</td><td class="n">8 GB</td><td>Panel 600 MB + n8n up to 850 MB + PostgreSQL + build peaks</td><td>Contabo Cloud VPS 4: 4 vCPU, 8 GB, 4.40 EUR/mo for 24 months (read 21 Nov 2026)</td></tr>
+<tr><td>A local LLM next to it (<a href="../ollama-vps/">Ollama on a VPS</a>)</td><td class="n">8 GB or more</td><td>Llama 3.1 8B alone took 5.4 GB in our Ollama test</td><td>Contabo Cloud VPS 4 (8 GB) as above, or a 16 GB plan</td></tr>
+</table></div>
+<p><a class="cta" href="https://www.tkqlhce.com/click-101933542-17389597?sid=selfhostlab-paas-bf" rel="sponsored noopener" target="_blank">Contabo Cloud VPS plans →</a> <a class="cta" href="https://www.hostg.xyz/aff_c?offer_id=815&amp;aff_id=246839&amp;url=https%3A%2F%2Fwww.hostinger.com%2Fvps-hosting%3Futm_medium%3Daffiliate%26utm_source%3Daff246839%26utm_campaign%3D815%26session%3D%7Btransaction_id%7D&amp;aff_sub=selfhostlab-paas" rel="sponsored noopener" target="_blank">Hostinger KVM VPS prices →</a></p>
+
+<h2>Things the installers do that you should know</h2>
+<ul>
+<li><strong>Both take ports 80 and 443</strong> with their own Traefik. Do not install either on a server where Nginx, Caddy or Apache already serves sites: the proxy will fail to start or your sites will stop answering. Use a fresh VPS.</li>
+<li><strong>Dokploy turns the server into a Swarm manager</strong> and opens 2377 and 7946. Close them in your firewall if you never add a second node.</li>
+<li><strong>Coolify opens 8000, 6001, 6002 and 8080</strong> (dashboard, realtime, terminal). Its installer also generates an SSH key and gives you 10 minutes to create the root account: do it right away, the dashboard is public until then.</li>
+<li>Both installers detected the Docker already on the machine and kept it.</li>
+</ul>
+
+<h2>Limits of this test</h2>
+<ul>
+<li>One run per panel, at idle, with no app deployed and no account created. Memory grows with each app, each build and each database you add: these figures are the floor, not the total.</li>
+<li>The servers are GitHub Actions runners (4 vCPU, 16 GB), not retail VPS. RAM and disk figures transfer directly; install time depends on the network and will be longer on a small VPS.</li>
+<li><code>docker stats</code> memory excludes the page cache. The whole system figure from <code>free</code> is the one to compare with your VPS size.</li>
+</ul>
+
+<h2>Reproduce it</h2>
+<pre><code># on a fresh Ubuntu server, as a sudo user
+curl -fsSL https://cdn.coollabs.io/coolify/install.sh -o i.sh &amp;&amp; sudo bash i.sh     # Coolify
+curl -sSL https://dokploy.com/install.sh -o i.sh &amp;&amp; sudo sh i.sh                  # Dokploy (other server)
+sleep 120; for i in $(seq 12); do sudo docker stats --no-stream; sleep 5; done</code></pre>
+<p>Our script and the raw logs of both runs: <a href="https://github.com/ricco020/paas-bench-runner">github.com/ricco020/paas-bench-runner</a> (file <code>bench.sh</code>, Actions run of 29 Nov 2026).</p>
+<p class="note">Some links on this page are affiliate links: we may earn a commission if you buy, at no extra cost to you. Measurements are never changed for a sponsor.</p>
+</main>
+<footer><div class="wrap">SelfHostLab · 2026</div></footer>
+<script>if(Date.now()>=Date.parse("2026-12-03T00:00:00+01:00")){document.querySelectorAll("a[href*=\"click-101933542-17389597\"]").forEach(function(a){a.href=a.href.replace("17389597","12454592").replace(/-bf$/,"")})}</script>
+</body></html>

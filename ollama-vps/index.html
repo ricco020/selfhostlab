@@ -87,7 +87,7 @@ OLLAMA_HOST=127.0.0.1:11499 taskset -c 0-3 dist/bin/ollama serve &amp;
 OLLAMA_HOST=127.0.0.1:11499 dist/bin/ollama pull llama3.1:8b
 curl -s 127.0.0.1:11499/api/generate -d '{"model":"llama3.1:8b","prompt":"...","stream":false,
   "options":{"num_predict":200,"temperature":0,"seed":42,"num_thread":4}}' | jq '.eval_count/.eval_duration*1e9'</code></pre>
-<p>Going further: if you plan to run <a href="../n8n-self-hosted-requirements/">n8n next to Ollama</a>, add its 555 to 850 MB to the RAM above.</p>
+<p>Going further: if you plan to run <a href="../n8n-self-hosted-requirements/">n8n next to Ollama</a>, add its 555 to 850 MB to the RAM above. Deploying through a panel? <a href="../dokploy-vs-coolify/">Coolify or Dokploy add about 600 MB</a> on their own.</p>
 <p class="note">Some links on this page are affiliate links: we may earn a commission if you buy, at no extra cost to you. Measurements are never changed for a sponsor.</p>
 </main>
 <footer><div class="wrap">SelfHostLab · 2026</div></footer>
