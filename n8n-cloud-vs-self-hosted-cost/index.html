@@ -11,7 +11,7 @@
 {"@context":"https://schema.org","@graph":[
 {"@type":"WebApplication","name":"n8n Cloud vs self-hosted cost calculator","applicationCategory":"BusinessApplication","operatingSystem":"Any (browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"url":"https://selfhostlab.org/n8n-cloud-vs-self-hosted-cost/"},
 {"@type":"FAQPage","mainEntity":[
-{"@type":"Question","name":"Is self-hosted n8n cheaper than n8n Cloud?","acceptedAnswer":{"@type":"Answer","text":"Usually, in hosting cost. The Community Edition is free and a 4 GB VPS cost $6.49 per month on a 24-month term ($11.99 at renewal) on 20 Nov 2026, against 20 EUR per month billed annually for n8n Cloud Starter (2,500 executions) and 50 EUR for Pro (10,000). The price of self-hosting is your time: updates, backups and security."}},
+{"@type":"Question","name":"Is self-hosted n8n cheaper than n8n Cloud?","acceptedAnswer":{"@type":"Answer","text":"Usually, in hosting cost. The Community Edition is free and a 4 GB VPS with n8n preinstalled (Hostinger APP 1) cost $4.99 per month on a 24-month term ($9.99 at renewal) on 30 Nov 2026, against 20 EUR per month billed annually for n8n Cloud Starter (2,500 executions) and 50 EUR for Pro (10,000). The price of self-hosting is your time: updates, backups and security."}},
 {"@type":"Question","name":"How many executions can a small VPS handle?","acceptedAnswer":{"@type":"Answer","text":"In our test a simple Webhook plus Code workflow ran at 13.5 executions per second one at a time, about 35 million per month if it ran non stop. Memory, not executions, decides the server size: n8n peaked at 780 MB."}},
 {"@type":"Question","name":"What happens above 10,000 executions per month on n8n Cloud?","acceptedAnswer":{"@type":"Answer","text":"On the pricing page read on 20 Nov 2026, Pro includes 10,000 executions per month. The Business plan (40,000 executions, 667 EUR per month billed annually) is listed as self-hosted only, so larger cloud volumes go to Enterprise, priced on request."}}]}
 ]}
@@ -31,7 +31,7 @@
 <header class="top"><div class="wrap"><a class="brand" href="../">self<b>host</b>lab</a><span class="tag">measured on a real VPS, not copied from docs</span></div></header>
 <main class="wrap">
 <h1>n8n Cloud vs self-hosted: cost calculator</h1>
-<p class="meta">Prices read on n8n.io/pricing and hostinger.com/vps-hosting on 20 Nov 2026 · server sizes from <a href="../n8n-self-hosted-requirements/">our n8n RAM tests</a></p>
+<p class="meta">Prices read on n8n.io/pricing (20 Nov 2026), hostinger.com/self-hosted-n8n (30 Nov 2026) and hostinger.com/vps-hosting (20 Nov, unchanged 30 Nov 2026) · server sizes from <a href="../n8n-self-hosted-requirements/">our n8n RAM tests</a></p>
 <div class="calc" id="calc">
 <label for="ex">Workflow executions per month</label>
 <input id="ex" type="number" min="0" step="100" value="5000" inputmode="numeric">
@@ -39,16 +39,16 @@
 <select id="db"><option value="0">Nothing (SQLite, one user)</option><option value="1" selected>PostgreSQL + reverse proxy</option><option value="2">Queue mode with workers, or other apps</option></select>
 <div class="out" aria-live="polite">
 <div class="box"><div class="k">n8n Cloud plan needed</div><div class="v" id="cp">Pro</div><div id="cc">50 EUR/mo billed annually</div></div>
-<div class="box self"><div class="k">Self-hosted server</div><div class="v" id="sp">KVM 1</div><div id="sc">$6.49/mo</div></div>
+<div class="box self"><div class="k">Self-hosted server</div><div class="v" id="sp">APP 1</div><div id="sc">$4.99/mo</div></div>
 <div class="box"><div class="k">4-year hosting total</div><div class="v" id="t4">...</div><div id="t4n" class="note"></div></div>
 </div>
-<a class="cta" id="go" href="https://www.hostg.xyz/aff_c?offer_id=815&amp;aff_id=246839&amp;url=https%3A%2F%2Fwww.hostinger.com%2Fvps-hosting%3Futm_medium%3Daffiliate%26utm_source%3Daff246839%26utm_campaign%3D815%26session%3D%7Btransaction_id%7D&amp;aff_sub=selfhostlab-n8n-calculator" rel="sponsored noopener" target="_blank">See this VPS on Hostinger →</a>
+<a class="cta" id="go" href="https://www.hostg.xyz/aff_c?offer_id=815&amp;aff_id=246839&amp;url=https%3A%2F%2Fwww.hostinger.com%2Fself-hosted-n8n%3Futm_medium%3Daffiliate%26utm_source%3Daff246839%26utm_campaign%3D815%26session%3D%7Btransaction_id%7D&amp;aff_sub=selfhostlab-n8n-calculator-app" rel="sponsored noopener" target="_blank">See this VPS on Hostinger →</a>
 </div>
 <p class="note">Want 8 GB without the KVM 2 bill? Contabo lists Cloud VPS 4 (4 vCPU, 8 GB RAM, 100 GB SSD) at 4.40 EUR/month for the first 24 months (5.50 EUR list price), read on contabo.com/en/vps on 21 Nov 2026. Short terms add a one-time setup fee, longer contracts do not. Our n8n RAM figures were measured on a Contabo Cloud VPS. <a href="https://www.tkqlhce.com/click-101933542-17389597?sid=selfhostlab-n8n-calculator-bf" rel="sponsored noopener" target="_blank">See Contabo Cloud VPS plans →</a> (affiliate link)</p>
 <script id="core">
-// Prices read 20 Nov 2026. Cloud: n8n.io/pricing (annual billing). VPS: hostinger.com/vps-hosting, 24-month term.
+// Cloud: n8n.io/pricing 20 Nov 2026 (annual billing). APP 1: hostinger.com/self-hosted-n8n 30 Nov 2026. KVM 2: hostinger.com/vps-hosting 20 and 30 Nov 2026. 24-month term.
 const CLOUD=[{n:"Starter",max:2500,eur:20},{n:"Pro",max:10000,eur:50}];
-const VPS={1:{n:"KVM 1",spec:"1 vCPU, 4 GB",promo:6.49,renew:11.99},2:{n:"KVM 2",spec:"2 vCPU, 8 GB",promo:8.79,renew:14.99}};
+const VPS={1:{n:"APP 1 (n8n preinstalled)",spec:"1 vCPU, 4 GB",promo:4.99,renew:9.99,u:"self-hosted-n8n",s:"app"},2:{n:"KVM 2",spec:"2 vCPU, 8 GB",promo:8.79,renew:14.99,u:"vps-hosting",s:"kvm2"}};
 function cloudPlan(ex){for(const p of CLOUD) if(ex<=p.max) return p; return null;}
 function vpsFor(load){return load>=2?VPS[2]:VPS[1];} // SQLite-only fits 2 GB, but Hostinger's smallest VPS is 4 GB
 function vpsTotal(v,months){const first=Math.min(months,24);return v.promo*first+v.renew*Math.max(0,months-24);}
@@ -60,6 +60,7 @@ const c=cloudPlan(ex),v=vpsFor(load),t=vpsTotal(v,48);
 document.getElementById('cp').textContent=c?c.n:"Enterprise";
 document.getElementById('cc').textContent=c?c.eur+" EUR/mo billed annually ("+(c.eur*48)+" EUR over 4 years), "+c.max.toLocaleString('en')+" executions":"above 10,000 executions: Enterprise, price on request";
 document.getElementById('sp').textContent=v.n;
+const g=document.getElementById('go');g.href=g.href.replace(/hostinger\.com%2F(self-hosted-n8n|vps-hosting)/,'hostinger.com%2F'+v.u).replace(/aff_sub=selfhostlab-n8n-calculator-[a-z0-9]+/,'aff_sub=selfhostlab-n8n-calculator-'+v.s);
 document.getElementById('sc').textContent=v.spec+", $"+v.promo+"/mo for 24 months, then $"+v.renew+"/mo";
 document.getElementById('t4').textContent="$"+t.toFixed(2);
 document.getElementById('t4n').textContent="self-hosted VPS over 48 months (24 at promo + 24 at renewal), before tax. n8n Community Edition: free.";}
@@ -80,7 +81,7 @@ document.getElementById('ex').addEventListener('input',upd);document.getElementB
 
 <h2>FAQ</h2>
 <dl class="faq">
-<dt>Is self-hosted n8n cheaper than n8n Cloud?</dt><dd>In hosting cost, usually yes: $6.49/mo for a 4 GB VPS on a 24-month term ($11.99 at renewal) against 20 EUR/mo for Starter and 50 EUR/mo for Pro, billed annually. The price is your maintenance time.</dd>
+<dt>Is self-hosted n8n cheaper than n8n Cloud?</dt><dd>In hosting cost, usually yes: $4.99/mo for a 4 GB VPS with n8n preinstalled (Hostinger APP 1) on a 24-month term ($9.99 at renewal) against 20 EUR/mo for Starter and 50 EUR/mo for Pro, billed annually. The price is your maintenance time.</dd>
 <dt>How many executions can a small VPS handle?</dt><dd>Far more than the cloud plans include: 13.5 per second one at a time in our test. Memory decides the server size, not executions.</dd>
 <dt>What happens above 10,000 executions per month on n8n Cloud?</dt><dd>Pro stops at 10,000. Business is listed as self-hosted only, so larger cloud volumes go to Enterprise, priced on request.</dd>
 </dl>
