@@ -83,6 +83,7 @@
 <li><strong>Dokploy turns the server into a Swarm manager</strong> and opens 2377 and 7946. Close them in your firewall if you never add a second node.</li>
 <li><strong>Coolify opens 8000, 6001, 6002 and 8080</strong> (dashboard, realtime, terminal). Its installer also generates an SSH key and gives you 10 minutes to create the root account: do it right away, the dashboard is public until then.</li>
 <li>Both installers detected the Docker already on the machine and kept it.</li>
+<li>Deploying Dify through a panel? Its own stack takes <a href="../dify-self-hosted-requirements/">2.6 GiB at idle across 15 containers</a>, so add that to the panel's 600 MB.</li>
 </ul>
 
 <h2>Limits of this test</h2>

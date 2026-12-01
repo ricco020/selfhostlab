@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dify Self-Hosted Requirements: RAM Measured per Container (Dify 1.20.0)</title>
+<meta name="description" content="We ran the official Dify 1.20.0 docker compose twice on clean 4 vCPU servers: 15 containers, 2.6 GiB idle RAM, +2.4 GB system memory, 11.6 GB disk. The VPS size it really needs.">
+<link rel="canonical" href="https://selfhostlab.org/dify-self-hosted-requirements/">
+<link rel="stylesheet" href="../style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"TechArticle","headline":"Dify self-hosted requirements: RAM measured per container","datePublished":"2026-12-01","dateModified":"2026-12-01","author":{"@type":"Organization","name":"SelfHostLab"},"publisher":{"@type":"Organization","name":"SelfHostLab"},"mainEntityOfPage":"https://selfhostlab.org/dify-self-hosted-requirements/","dependencies":"Dify Community 1.20.0, docker compose"},
+{"@type":"Dataset","name":"Dify 1.20.0 self-hosted idle resource usage","description":"Idle memory and CPU per container (12 docker stats samples), whole system memory, disk added and start time of the official Dify 1.20.0 docker compose stack (default .env), run twice on fresh 4 vCPU / 16 GB Ubuntu 26.04 GitHub Actions runners, 1 December 2026.","creator":{"@type":"Organization","name":"SelfHostLab"},"temporalCoverage":"2026-12-01","url":"https://github.com/ricco020/paas-bench-runner","variableMeasured":["idle memory per container (MiB)","CPU per container (%)","system memory used (MB)","disk added (MB)","pull and start time (s)"]},
+{"@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"How much RAM does self-hosted Dify need?","acceptedAnswer":{"@type":"Answer","text":"The official Dify 1.20.0 docker compose stack used 2.6 GiB across its containers at idle, with no app created, in two runs on clean servers. System memory grew by about 2.4 GB. The official minimum of 4 GiB boots, but leaves little room for the OS, builds and documents: 8 GB is the size we would buy."}},
+{"@type":"Question","name":"Can Dify run on a 2 GB VPS?","acceptedAnswer":{"@type":"Answer","text":"Not with the default stack. The four Python processes of Dify (api, worker, worker_beat, api_websocket) took about 515 MiB each at idle, 2 GiB together, before the database, Weaviate and the web front end."}},
+{"@type":"Question","name":"How much disk does Dify take?","acceptedAnswer":{"@type":"Answer","text":"Pulling and starting the default stack added 11.6 GB of used disk in both runs. The dify-api image alone is 3.97 GB and the plugin daemon 2.52 GB. Plan 25 GB free before your own documents and plugins."}},
+{"@type":"Question","name":"Which part of Dify uses the most memory?","acceptedAnswer":{"@type":"Answer","text":"The Python backend: api, worker, worker_beat and api_websocket each run the same 1.20.0 image and each held about 515 to 521 MiB. The Next.js web container took 126 MiB, Weaviate 118 MiB, PostgreSQL 81 to 89 MiB."}}]}
+]}
+</script>
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="../">self<b>host</b>lab</a><span class="tag">measured on a real VPS, not copied from docs</span></div></header>
+<main class="wrap">
+<h1>Dify self-hosted requirements, measured per container</h1>
+<p class="meta">Dify Community 1.20.0 · official docker compose, default .env · 2 runs on fresh servers · tested 1 Dec 2026</p>
+<div class="verdict"><strong>Short answer.</strong> At idle, with no app created, the default Dify stack ran <strong>15 containers</strong> holding <strong>2.6 GiB</strong> of RAM, and the system used <strong>about 2.4 GB more</strong> than before. It added <strong>11.6 GB</strong> of disk. The official 4 GiB minimum boots, but a <strong>8 GB VPS</strong> is the size that leaves room for documents, workflows and the OS. 2 GB does not work.<br>
+<a class="cta" href="https://www.tkqlhce.com/click-101933542-12454592?sid=selfhostlab-dify" rel="sponsored noopener" target="_blank">See Contabo 4 vCPU / 8 GB VPS →</a></div>
+
+<p class="lede">Guides disagree on Dify's needs: the Dify docs say 4 GiB, some VPS guides say 2 GB is enough, others say 8 GB, and none shows what each container uses. We ran the official compose file twice, each time on a clean machine, waited two minutes after the web interface answered, then read every container twelve times with <code>docker stats</code>. Scripts and raw logs are public.</p>
+
+<h2>Idle RAM per container</h2>
+<div class="tbl"><table>
+<tr><th>Container</th><th>Role</th><th>Run 1 RAM</th><th>Run 2 RAM</th><th>CPU</th></tr>
+<tr><td>api</td><td>Python API (Flask)</td><td class="n">515 MiB</td><td class="n">515 MiB</td><td class="n">0.02 to 0.28 %</td></tr>
+<tr><td>worker</td><td>Celery jobs (indexing, workflows)</td><td class="n">520 MiB</td><td class="n">519 MiB</td><td class="n">0.15 %</td></tr>
+<tr><td>worker_beat</td><td>Celery scheduler</td><td class="n">521 MiB</td><td class="n">518 MiB</td><td class="n">0.00 %</td></tr>
+<tr><td>api_websocket</td><td>Realtime API</td><td class="n">516 MiB</td><td class="n">521 MiB</td><td class="n">0.02 %</td></tr>
+<tr><td>web</td><td>Next.js front end</td><td class="n">126 MiB</td><td class="n">127 MiB</td><td class="n">0.00 %</td></tr>
+<tr><td>weaviate</td><td>Vector store (default)</td><td class="n">119 MiB</td><td class="n">118 MiB</td><td class="n">0.10 %</td></tr>
+<tr><td>db_postgres</td><td>PostgreSQL 15</td><td class="n">89 MiB</td><td class="n">81 MiB</td><td class="n">2.4 to 3.1 %</td></tr>
+<tr><td>sandbox</td><td>Code node sandbox</td><td class="n">54 MiB</td><td class="n">55 MiB</td><td class="n">0.00 %</td></tr>
+<tr><td>ssrf_proxy + agent_ssrf_proxy</td><td>Squid outbound proxies</td><td class="n">76 MiB</td><td class="n">76 MiB</td><td class="n">0.03 %</td></tr>
+<tr><td>plugin_daemon</td><td>Plugin runtime</td><td class="n">19 MiB</td><td class="n">20 MiB</td><td class="n">0.1 %</td></tr>
+<tr><td>nginx</td><td>Reverse proxy, port 80</td><td class="n">17 MiB</td><td class="n">17 MiB</td><td class="n">0.00 %</td></tr>
+<tr><td>redis</td><td>Cache and queue</td><td class="n">11 MiB</td><td class="n">11 MiB</td><td class="n">0.1 %</td></tr>
+<tr><td><b>Total, all containers</b></td><td></td><td class="n"><b>2 585 MiB</b></td><td class="n"><b>2 577 MiB</b></td><td class="n">2.9 to 4.0 %</td></tr>
+</table></div>
+<p class="note">Means of 12 samples, 5 s apart. Two more containers (agent_backend, local_sandbox) were listed as running but reported 0 MiB in every sample; we did not investigate them. Whole system memory (<code>free</code>): 955 MB before, 3 350 to 3 438 MB at idle in run 1, 1 021 MB before and 3 356 to 3 421 MB at idle in run 2.</p>
+
+<p>Most of the memory is the same Python image started four times. That is why Dify does not shrink much on a small server: each backend role loads the full application before doing any work. Uploading documents adds embedding jobs to the worker and vectors to Weaviate, so these figures are the floor, not the total.</p>
+
+<figure>
+<svg viewBox="0 0 640 230" role="img" aria-label="Bar chart of Dify idle RAM per container, run 1">
+<rect width="640" height="230" fill="#fbf8f0" stroke="#1d1b16"/>
+<g font-family="JetBrains Mono,monospace" font-size="12" fill="#1d1b16">
+<text x="20" y="25">Idle RAM per container, MiB (run 1)</text>
+<text x="20" y="53">worker_beat</text><rect x="150" y="40" width="261" height="18" fill="#1d1b16"/><text x="418" y="53">521</text>
+<text x="20" y="79">worker</text><rect x="150" y="66" width="260" height="18" fill="#1d1b16"/><text x="417" y="79">520</text>
+<text x="20" y="105">api_websocket</text><rect x="150" y="92" width="258" height="18" fill="#1d1b16"/><text x="415" y="105">516</text>
+<text x="20" y="131">api</text><rect x="150" y="118" width="257" height="18" fill="#1d1b16"/><text x="414" y="131">515</text>
+<text x="20" y="157">web</text><rect x="150" y="144" width="63" height="18" fill="#d9480f"/><text x="220" y="157">126</text>
+<text x="20" y="183">weaviate</text><rect x="150" y="170" width="60" height="18" fill="#d9480f"/><text x="217" y="183">119</text>
+<text x="20" y="209">postgres</text><rect x="150" y="196" width="44" height="18" fill="#d9480f"/><text x="201" y="209">89</text>
+</g></svg>
+<figcaption>Drawn to scale, 1 px = 2 MiB. The four dark bars are the same dify-api 1.20.0 image. Our measurements, 1 Dec 2026.</figcaption>
+</figure>
+
+<h2>Disk and start time</h2>
+<div class="tbl"><table>
+<tr><th>Measure</th><th>Run 1</th><th>Run 2</th></tr>
+<tr><td>Pull images and start (<code>docker compose up -d</code>)</td><td class="n">119 s</td><td class="n">140 s</td></tr>
+<tr><td>Web interface answering after start</td><td class="n">6 s</td><td class="n">6 s</td></tr>
+<tr><td>Disk added</td><td class="n"><b>11.6 GB</b></td><td class="n"><b>11.6 GB</b></td></tr>
+<tr><td>Largest images</td><td colspan="2">dify-api 3.97 GB, plugin-daemon 2.52 GB, agent-backend 1.32 GB, sandbox 848 MB, agent-local-sandbox 778 MB, web 618 MB</td></tr>
+</table></div>
+<p class="note">The API answered 502 at the moment the interface came up (migrations still running) and the stack settled during the 2 minute wait before sampling. Start time depends on the network; a small VPS will pull more slowly than a GitHub runner.</p>
+
+<h2>Which VPS for Dify</h2>
+<div class="tbl"><table>
+<tr><th>Size</th><th>Verdict from our numbers</th><th>Example plan (price read on the provider site)</th></tr>
+<tr><td class="n">2 GB</td><td>No. The four backend processes alone take 2 GiB.</td><td></td></tr>
+<tr><td class="n">4 GB</td><td>Boots (system at 3.4 GB idle), little room for document indexing, no room for anything else.</td><td>Hostinger KVM 1: 1 vCPU, 4 GB, $6.49/mo on 24 months (read 30 Nov 2026)</td></tr>
+<tr><td class="n">8 GB</td><td>Comfortable for a team using Dify with remote model APIs, plus <a href="../n8n-self-hosted-requirements/">n8n</a> (555 to 850 MB measured) if you want both.</td><td>Contabo Cloud VPS 4: 4 vCPU, 8 GB, 4.40 EUR/mo for 24 months (read 21 Nov 2026)</td></tr>
+<tr><td class="n">16 GB</td><td>If you also run local models next to Dify: Llama 3.1 8B alone took 5.4 GB in our <a href="../ollama-vps/">Ollama on a VPS</a> test.</td><td>Hostinger KVM 4 or a 16 GB plan</td></tr>
+</table></div>
+<p><a class="cta" href="https://www.tkqlhce.com/click-101933542-12454592?sid=selfhostlab-dify" rel="sponsored noopener" target="_blank">Contabo Cloud VPS plans →</a> <a class="cta" href="https://www.hostg.xyz/aff_c?offer_id=815&amp;aff_id=246839&amp;url=https%3A%2F%2Fwww.hostinger.com%2Fvps-hosting%3Futm_medium%3Daffiliate%26utm_source%3Daff246839%26utm_campaign%3D815%26session%3D%7Btransaction_id%7D&amp;aff_sub=selfhostlab-dify" rel="sponsored noopener" target="_blank">Hostinger KVM VPS prices →</a></p>
+
+<h2>Before you install</h2>
+<ul>
+<li><strong>Dify takes port 80</strong> with its own nginx container. On a server that already serves sites with Nginx, Caddy or a PaaS proxy (<a href="../dokploy-vs-coolify/">Coolify or Dokploy</a>), change <code>EXPOSE_NGINX_PORT</code> in <code>.env</code> first.</li>
+<li>The vector store is chosen by <code>VECTOR_STORE</code> in <code>.env</code>. In the 1.20.0 <code>.env.example</code> it is empty, so the stack starts Weaviate by default.</li>
+<li>Docker Compose 2.24 or later is required by Dify; our runners had Compose 5.1.3.</li>
+</ul>
+
+<h2>Limits of this test</h2>
+<ul>
+<li>Idle only: no account created, no knowledge base, no workflow run. Real use adds embedding jobs and vectors.</li>
+<li>The servers are GitHub Actions runners (4 vCPU, 16 GB, Ubuntu 26.04.1, Docker 29.4.2), not retail VPS. RAM and disk figures transfer directly; times do not.</li>
+<li><code>docker stats</code> excludes the page cache. Compare the <code>free</code> figure with your VPS size.</li>
+</ul>
+
+<h2>Reproduce it</h2>
+<pre><code>git clone --depth 1 --branch 1.20.0 https://github.com/langgenius/dify
+cd dify/docker &amp;&amp; cp .env.example .env &amp;&amp; sudo docker compose up -d
+sleep 120; for i in $(seq 12); do sudo docker stats --no-stream; sleep 5; done</code></pre>
+<p>Our script and the raw logs of both runs: <a href="https://github.com/ricco020/paas-bench-runner">github.com/ricco020/paas-bench-runner</a> (file <code>bench.sh</code>, Actions run of 1 Dec 2026).</p>
+<p class="note">Some links on this page are affiliate links: we may earn a commission if you buy, at no extra cost to you. Measurements are never changed for a sponsor.</p>
+</main>
+<footer><div class="wrap">SelfHostLab · 2026</div></footer>
+</body></html>
