@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gitea Self-Hosted Requirements: RAM Measured (2026)</title>
+<meta name="description" content="We ran Gitea 28.5.0 with SQLite on a VPS: 175 to 180 MB RAM idle, 223 to 231 MB peak after 600 page loads, 8 s first start. What VPS size you really need.">
+<link rel="canonical" href="https://selfhostlab.org/gitea-self-hosted-requirements/">
+<link rel="stylesheet" href="../style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"TechArticle","headline":"Gitea self-hosted requirements: RAM and startup measured","datePublished":"2026-12-19","dateModified":"2026-12-19","author":{"@type":"Organization","name":"SelfHostLab"},"publisher":{"@type":"Organization","name":"SelfHostLab"},"mainEntityOfPage":"https://selfhostlab.org/gitea-self-hosted-requirements/"},
+{"@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"How much RAM does Gitea need?","acceptedAnswer":{"@type":"Answer","text":"Gitea 28.5.0 with SQLite used 175 to 180 MB of resident memory idle and peaked at 223 to 231 MB after 600 page requests (4 in parallel) on 10 repositories. A 1 GB VPS is enough for a personal or small-team instance, as long as you do not run CI runners on the same machine."}},
+{"@type":"Question","name":"How long does Gitea take to start?","acceptedAnswer":{"@type":"Answer","text":"First start with an empty SQLite database, including schema creation, took 8 seconds until the web page answered with HTTP 200 (one run, 19 December 2026)."}},
+{"@type":"Question","name":"Does Gitea need Docker?","acceptedAnswer":{"@type":"Answer","text":"No. Gitea ships as a single 120 MB Linux binary. We ran it without Docker. Docker adds convenience, not capacity."}}]}
+]}
+</script>
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="../">self<b>host</b>lab</a><span class="tag">measured on a real VPS, not copied from docs</span></div></header>
+<main class="wrap">
+<h1>Gitea self-hosted requirements, measured</h1>
+<p class="meta">Gitea 28.5.0 · SQLite · 2 runs · tested 19 Dec 2026</p>
+<div class="verdict"><strong>Short answer.</strong> Gitea 28.5.0 used <strong>175 to 180 MB of RAM idle</strong> and peaked at <strong>223 to 231 MB</strong> after 600 page loads. A <strong>1 GB VPS</strong> runs it comfortably alone. Buy more only for CI runners or large repositories.
+<a class="cta" href="https://www.tkqlhce.com/click-101933542-12454592?sid=selfhostlab-gitea" rel="sponsored noopener" target="_blank">See Contabo Cloud VPS plans →</a></div>
+
+<p class="lede">Gitea guides say "runs on a Raspberry Pi" without a number. We downloaded the official binary, started it on an empty SQLite database, created an admin, 10 repositories (auto-initialised), pushed a repository mirror, then fired 600 HTTP requests (repository pages and the explore page, 4 in parallel) and read the resident memory (VmRSS and VmHWM) of the process.</p>
+
+<h2>Memory and startup</h2>
+<div class="tbl"><table>
+<tr><th>Moment</th><th>Run 1</th><th>Run 2</th></tr>
+<tr><td>Idle, after start</td><td class="n"><b>175 MB</b> (12 s after launch)</td><td class="n"><b>180 MB</b> (20 s after launch)</td></tr>
+<tr><td>After creating 10 repositories (and 1 push in run 2)</td><td class="n">177 MB</td><td class="n">182 MB</td></tr>
+<tr><td>Peak after 600 page loads, 4 in parallel (all HTTP 200)</td><td class="n"><b>224 MB</b></td><td class="n"><b>231 MB</b></td></tr>
+<tr><td>First start until HTTP 200 (empty database)</td><td class="n">not timed</td><td class="n">8.1 s</td></tr>
+<tr><td>Binary size / data directory</td><td class="n">120 MB / 4.5 MB</td><td class="n">120 MB / small</td></tr>
+</table></div>
+<p class="note">RSS read from /proc of the gitea process. Run 2 started on a fresh data directory. The 8.1 s includes the creation of the database schema, later starts are shorter.</p>
+
+<h2>What size VPS to buy</h2>
+<div class="tbl"><table>
+<tr><th>Use</th><th>RAM</th><th>Why</th></tr>
+<tr><td>Personal or small team, SQLite, no CI</td><td class="n">1 GB</td><td>Gitea peaked at about 230 MB here. The rest is for the operating system and a reverse proxy.</td></tr>
+<tr><td>Gitea with PostgreSQL or MySQL on the same host</td><td class="n">2 GB</td><td>Add the database server (not measured here, typically a few hundred MB).</td></tr>
+<tr><td>Gitea plus Actions runner building code</td><td class="n">4 GB or more</td><td>Builds, not Gitea, use the memory. Size the runner for your compilers and test suites (not measured here).</td></tr>
+</table></div>
+<p><a class="cta" href="https://www.tkqlhce.com/click-101933542-12454592?sid=selfhostlab-gitea" rel="sponsored noopener" target="_blank">Compare Contabo Cloud VPS sizes →</a></p>
+
+<h2>Limits of this test</h2>
+<ul>
+<li>Small data: 11 repositories, one 348 KB mirror. A large instance with thousands of repositories, big LFS files or many users will use more. We did not test that.</li>
+<li>SQLite only, no Actions runner, no Docker, no reverse proxy, log level warn, offline mode.</li>
+<li>The test server (Contabo Cloud VPS, 8 AMD EPYC vCPU, 23 GB RAM) also runs other services, so timings are indicative. Memory is not affected by that.</li>
+<li>Two runs only, one machine, 19 December 2026.</li>
+</ul>
+
+<h2>Reproduce it</h2>
+<pre><code>curl -sL -o gitea https://github.com/go-gitea/gitea/releases/download/v28.5.0/gitea-28.5.0-linux-amd64
+chmod +x gitea
+# app.ini: [server] HTTP_PORT=3999, [database] DB_TYPE=sqlite3, [security] INSTALL_LOCK=true + SECRET_KEY
+GITEA_WORK_DIR=$PWD/w ./gitea web -c w/custom/conf/app.ini &amp;
+grep -E 'VmRSS|VmHWM' /proc/$(pgrep -x gitea)/status</code></pre>
+<p>Going further: deploying through a panel? <a href="../dokploy-vs-coolify/">Coolify or Dokploy add about 600 MB</a> on their own. Running automations beside it? See <a href="../n8n-self-hosted-requirements/">n8n requirements</a>.</p>
+<p class="note">Some links on this page are affiliate links: we may earn a commission if you buy, at no extra cost to you. Measurements are never changed for a sponsor.</p>
+</main>
+<footer><div class="wrap">SelfHostLab · 2026</div></footer>
+
+</body></html>
