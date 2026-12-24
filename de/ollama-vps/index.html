@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ollama auf einem VPS ohne GPU: Tokens/s und RAM-Verbrauch im Test (2026)</title>
+<meta name="description" content="Wir haben Ollama 0.40.17 auf einem VPS ohne GPU getestet: Llama 3.2 1B mit 28 tok/s, 3B mit 21 tok/s, Llama 3.1 8B mit 9 tok/s auf 4 vCPU, 5.4 GB RAM für 8B. Welchen VPS Sie wählen sollten.">
+<link rel="canonical" href="https://selfhostlab.org/de/ollama-vps/">
+<link rel="alternate" hreflang="en" href="https://selfhostlab.org/ollama-vps/">
+<link rel="alternate" hreflang="de" href="https://selfhostlab.org/de/ollama-vps/">
+<link rel="alternate" hreflang="x-default" href="https://selfhostlab.org/ollama-vps/">
+<link rel="stylesheet" href="../../style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"TechArticle","headline":"Ollama auf einem VPS ohne GPU: Tokens pro Sekunde und RAM-Verbrauch im Test","datePublished":"2026-11-22","dateModified":"2026-11-22","author":{"@type":"Organization","name":"SelfHostLab"},"publisher":{"@type":"Organization","name":"SelfHostLab"},"mainEntityOfPage":"https://selfhostlab.org/ollama-vps/","dependencies":"Ollama 0.40.17"},
+{"@type":"Dataset","name":"Ollama 0.40.17: CPU-Inferenzgeschwindigkeit und RAM-Verbrauch auf einem VPS","description":"Generierungsgeschwindigkeit (Tokens pro Sekunde), Ladezeit beim Kaltstart und residenter Speicherbedarf von Llama 3.2 1B, Llama 3.2 3B und Llama 3.1 8B auf 4 und 8 AMD EPYC vCPU, jeweils 3 Testläufe, 22. November 2026.","creator":{"@type":"Organization","name":"SelfHostLab"},"temporalCoverage":"2026-11-22","variableMeasured":["Generierte Tokens pro Sekunde","Prompt-Tokens pro Sekunde","Ladezeit beim Kaltstart (s)","Speicherbedarf (RSS, MB)"]},
+{"@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"Kann Ollama auf einem VPS ohne GPU betrieben werden?","acceptedAnswer":{"@type":"Answer","text":"Ja. Auf 4 AMD EPYC vCPU ohne GPU generierte Ollama 0.40.17 mit Llama 3.2 1B 27 bis 30 Tokens pro Sekunde, mit Llama 3.2 3B 18 bis 22 und mit Llama 3.1 8B (Q4_K_M) 8.6 bis 9.3. Bei 1B und 3B entspricht das einer angenehmen Lesegeschwindigkeit im Chat, bei 8B ist die Ausgabe langsam, aber noch praxistauglich."}},
+{"@type":"Question","name":"Wie viel RAM benötigt Ollama für Llama 3.1 8B?","acceptedAnswer":{"@type":"Answer","text":"Der Ollama-Server und sein Runner belegten bei geladenem Llama 3.1 8B Q4_K_M insgesamt 5.3 bis 5.4 GB residenten Arbeitsspeicher. Rechnen Sie den Speicherbedarf des Betriebssystems und aller weiteren Dienste hinzu: Ein VPS mit 8 GB ist das praxisgerechte Minimum für 8B, 4 GB reichen für Llama 3.2 3B aus (gemessen: 2.5 GB)."}},
+{"@type":"Question","name":"Wird Ollama auf einem VPS durch mehr vCPU schneller?","acceptedAnswer":{"@type":"Answer","text":"Weniger, als Sie vielleicht erwarten. Die Erhöhung von 4 auf 8 vCPU steigerte auf unserem gemeinsam genutzten Server die Geschwindigkeit von Llama 3.2 1B von 27.7 auf 39.3 Tokens pro Sekunde (Median) und die von Llama 3.1 8B von 9.0 auf 10.2. Bei Llama 3.2 3B brachte sie keinen Vorteil (21.1 gegenüber 20.8). Die CPU-Inferenz wird durch die Speicherbandbreite begrenzt, daher ist die RAM-Kapazität wichtiger als die Anzahl der CPU-Kerne."}},
+{"@type":"Question","name":"Wie lange benötigt Ollama zum Laden eines Modells auf einem VPS?","acceptedAnswer":{"@type":"Answer","text":"Das Laden beim Kaltstart vom lokalen Datenträger dauerte bei Llama 3.2 1B 3.1 bis 3.2 s, bei 3B 6.0 s und bei Llama 3.1 8B 11.9 bis 12.4 s. Der Download des 8B-Modells (4.58 GB) dauerte 78 s."}}]}
+]}
+</script>
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="../../">self<b>host</b>lab</a><span class="tag">Auf einem echten VPS gemessen, nicht aus der Dokumentation übernommen</span> <a class="tag" href="../../ollama-vps/" hreflang="en" lang="en">English</a></div></header>
+<main class="wrap">
+<h1>Ollama auf einem VPS ohne GPU im Praxistest</h1>
+<p class="meta">Ollama 0.40.17 · Nur CPU · 3 Modelle x 2 CPU-Konfigurationen x 3 Testläufe · getestet am 22. Nov. 2026</p>
+<div class="verdict"><strong>Kurzantwort.</strong> Auf <strong>4 vCPU</strong> ohne GPU generierte Ollama <strong>28 Tokens/s</strong> mit Llama 3.2 1B, <strong>21 Tokens/s</strong> mit Llama 3.2 3B und <strong>9 Tokens/s</strong> mit Llama 3.1 8B. Das 8B-Modell benötigte <strong>5.4 GB RAM</strong>: Wählen Sie <strong>8 GB</strong> für 8B, für 3B reichen 4 GB aus. Eine Verdoppelung der vCPU brachte deutlich weniger als eine ausreichende RAM-Kapazität.<br>
+<a class="cta" href="https://www.tkqlhce.com/click-101933542-12454592?sid=selfhostlab-ollama-de" rel="sponsored noopener" target="_blank">Contabo VPS mit 4 vCPU / 8 GB ansehen (unserer Testkonfiguration am ähnlichsten) →</a></div>
+
+<p class="lede">Artikel über Ollama auf einem VPS nennen häufig Werte wie "5 bis 15 Tokens pro Sekunde", ohne die verwendete Hardware anzugeben. Wir haben die offizielle Ollama-Binärdatei heruntergeladen, die Ausführung zunächst auf 4 und anschließend auf 8 CPU-Kerne beschränkt, denselben Prompt dreimal pro Modell ausgeführt und die von Ollama gemeldete Geschwindigkeit sowie den Speicherverbrauch seiner Prozesse erfasst. Alle nachfolgenden Zahlen stammen aus diesem Test.</p>
+
+<h2>Geschwindigkeit und Speicherbedarf pro Modell</h2>
+<div class="tbl"><table>
+<tr><th>Modell (Quantisierung, Größe)</th><th>4 vCPU: tok/s (3 Testläufe)</th><th>8 vCPU: tok/s (3 Testläufe)</th><th>RAM-Verbrauch</th><th>Ladezeit beim Kaltstart</th></tr>
+<tr><td>Llama 3.2 1B (Q8_0, 1.23 GB)</td><td class="n"><b>27.7</b> (27.0 / 27.7 / 29.5)</td><td class="n"><b>39.3</b> (37.0 / 39.3 / 39.4)</td><td class="n">1.5 GB</td><td class="n">3.1 bis 3.2 s</td></tr>
+<tr><td>Llama 3.2 3B (Q4_K_M, 1.88 GB)</td><td class="n"><b>21.1</b> (17.7 / 21.1 / 21.8)</td><td class="n"><b>20.8</b> (17.7 / 20.8 / 27.1)</td><td class="n">2.5 GB</td><td class="n">6.0 s</td></tr>
+<tr><td>Llama 3.1 8B (Q4_K_M, 4.58 GB)</td><td class="n"><b>9.0</b> (8.6 / 9.0 / 9.3)</td><td class="n"><b>10.2</b> (8.2 / 10.2 / 12.5)</td><td class="n">5.3 bis 5.4 GB</td><td class="n">11.9 bis 12.4 s</td></tr>
+</table></div>
+<p class="note">Fettdruck = Median aus 3 Testläufen. Geschwindigkeit = von Ollama gemeldete Anzahl generierter Tokens pro Sekunde (eval_count / eval_duration), etwa 190 generierte Tokens pro Testlauf. RAM = residenter Speicherbedarf (RSS) des Ollama-Servers und seines Runners bei geladenem Modell. Ladezeit beim Kaltstart = erste Anfrage nach dem Start, wobei das Modell bereits auf dem Datenträger vorhanden ist.</p>
+
+<figure>
+<svg viewBox="0 0 640 260" role="img" aria-label="Bar chart of Ollama tokens per second by model on 4 and 8 vCPU">
+<rect width="640" height="260" fill="#fbf8f0" stroke="#1d1b16"/>
+<line x1="40" y1="210" x2="620" y2="210" stroke="#1d1b16"/>
+<line x1="40" y1="170" x2="620" y2="170" stroke="#2b8a3e" stroke-dasharray="6 4"/><text x="250" y="186" font-family="JetBrains Mono,monospace" font-size="12" fill="#2b8a3e">10 tok/s</text>
+<g font-family="JetBrains Mono,monospace" font-size="12" fill="#1d1b16">
+<rect x="70" y="99" width="60" height="111" fill="#1d1b16"/><text x="78" y="93">27.7</text>
+<rect x="140" y="53" width="60" height="157" fill="#d9480f"/><text x="148" y="47">39.3</text>
+<text x="80" y="228">Llama 3.2 1B</text>
+<rect x="270" y="126" width="60" height="84" fill="#1d1b16"/><text x="278" y="120">21.1</text>
+<rect x="340" y="127" width="60" height="83" fill="#d9480f"/><text x="348" y="121">20.8</text>
+<text x="280" y="228">Llama 3.2 3B</text>
+<rect x="470" y="174" width="60" height="36" fill="#1d1b16"/><text x="482" y="168">9.0</text>
+<rect x="540" y="169" width="60" height="41" fill="#d9480f"/><text x="548" y="163">10.2</text>
+<text x="480" y="228">Llama 3.1 8B</text>
+<rect x="44" y="240" width="12" height="12" fill="#1d1b16"/><text x="62" y="250">4 vCPU</text>
+<rect x="140" y="240" width="12" height="12" fill="#d9480f"/><text x="158" y="250">8 vCPU</text>
+</g></svg>
+<figcaption>Median der Generierungsgeschwindigkeit pro Modell auf 4 und 8 vCPU, maßstabsgetreu dargestellt. Eigene Messungen vom 22. Nov. 2026.</figcaption>
+</figure>
+
+<h2>Was Ihnen 4 zusätzliche vCPU bringen</h2>
+<p>Die Verdoppelung der CPU-Kerne steigerte die Geschwindigkeit des 1B-Modells um 42 % und die des 8B-Modells um 13 %. Beim 3B-Modell brachte sie keinen Vorteil. Bei der CPU-Inferenz muss für jedes generierte Token das gesamte Modell aus dem RAM gelesen werden. Daher begrenzt die Speicherbandbreite die Geschwindigkeit deutlich früher als die Anzahl der CPU-Kerne. Für Ihr VPS-Budget bedeutet das: Investieren Sie zuerst in den <strong>vom Modell benötigten RAM</strong> und erst danach in zusätzliche vCPU.</p>
+
+<h2>Welcher VPS für welches Modell?</h2>
+<p>Rechnen Sie etwa 0.5 bis 1 GB für das Betriebssystem sowie den RAM-Bedarf aller Dienste hinzu, die Sie parallel zu Ollama betreiben (Open WebUI, n8n, eine Datenbank). Aus unseren Messwerten ergeben sich folgende Empfehlungen:</p>
+<div class="tbl"><table>
+<tr><th>Gewünschtes Modell</th><th>Empfohlener RAM</th><th>Erwartete Geschwindigkeit (unser Test mit 4 vCPU)</th><th>Beispieltarif (Preis auf der Anbieterseite abgerufen)</th></tr>
+<tr><td>Llama 3.2 1B (Klassifizierung, kurze Antworten)</td><td class="n">4 GB</td><td class="n">etwa 28 tok/s</td><td>Hostinger KVM 1: 1 vCPU, 4 GB, $6.49/Monat bei 24 Monaten Laufzeit, bei Verlängerung $11.99/Monat (abgerufen am 20. Nov. 2026). Nur 1 vCPU: Rechnen Sie mit einer geringeren Geschwindigkeit als bei unserem Test mit 4 Kernen.</td></tr>
+<tr><td>Llama 3.2 3B (Chat, Zusammenfassungen)</td><td class="n">4 GB, 8 GB mit Open WebUI</td><td class="n">etwa 21 tok/s</td><td>Contabo Cloud VPS 4: 4 vCPU, 8 GB, 5.76 EUR/Monat für die ersten 24 Monate (Anbieterpreis abgerufen am 11. Dez. 2026; prüfen Sie Steuern und Verlängerungskonditionen beim Bestellvorgang), gleiche CPU-Familie wie in unserem Test.</td></tr>
+<tr><td>Llama 3.1 8B (bessere Antworten, langsamer)</td><td class="n">Mindestens 8 GB</td><td class="n">etwa 9 tok/s</td><td>Contabo Cloud VPS 4 (8 GB) wie oben beschrieben oder Hostinger KVM 2: 2 vCPU, 8 GB, $8.79/Monat bei 24 Monaten Laufzeit, bei Verlängerung $14.99/Monat (abgerufen am 20. Nov. 2026).</td></tr>
+</table></div>
+<p><a class="cta" href="https://www.tkqlhce.com/click-101933542-12454592?sid=selfhostlab-ollama-de-size" rel="sponsored noopener" target="_blank">Contabo Cloud VPS 4 (8 GB): 5.76 EUR/Monat bei 24 Monaten Laufzeit →</a> <a class="cta" href="https://www.hostg.xyz/aff_c?offer_id=815&amp;aff_id=246839&amp;url=https%3A%2F%2Fwww.hostinger.com%2Fvps%2Fllm-hosting%3Futm_medium%3Daffiliate%26utm_source%3Daff246839%26utm_campaign%3D815%26session%3D%7Btransaction_id%7D&amp;aff_sub=selfhostlab-ollama-llm-de" rel="sponsored noopener" target="_blank">Hostinger KVM VPS mit Ollama-Template →</a></p>
+
+<h2>Grenzen dieses Tests</h2>
+<ul>
+<li>Auf dem Testserver (Contabo Cloud VPS, 8 AMD EPYC vCPU, 23.5 GB RAM) laufen auch andere Dienste. Der Load Average über 1 Minute lag bei den Testläufen mit 4 Kernen zwischen 4.8 und 6.5 und stieg bei den Testläufen mit 8 Kernen auf 16.9. Das erklärt teilweise, warum 8 Kerne so wenig Mehrleistung brachten. Um diesen Einfluss zu reduzieren, lief Ollama mit höchster CPU-Priorität (nice -19). Ein wenig ausgelasteter Server gleicher Größe sollte vergleichbare oder bessere Ergebnisse erzielen.</li>
+<li>Ein einzelner Prompt (eine technische Antwort mit 150 Wörtern, 45 bis 60 Prompt-Tokens, maximal 200 Tokens, Temperatur 0). Lange Prompts und große Kontextfenster verlangsamen die Verarbeitung und erhöhen den RAM-Verbrauch.</li>
+<li>Kleinere VPS-Tarife verfügen über weniger und teilweise langsamere CPU-Kerne als unser Testserver: Betrachten Sie die gemessenen Geschwindigkeiten als Obergrenze für einen Tarif mit 1 oder 2 vCPU.</li>
+<li>Nur CPU, keine GPU. Offizielle Linux-Binärdatei von Ollama 0.40.17, ohne Docker installiert, Modelle nach dem Test entfernt.</li>
+</ul>
+
+<h2>So reproduzieren Sie den Test</h2>
+<pre><code>curl -sL -o ollama.tar.zst https://ollama.com/download/ollama-linux-amd64.tar.zst
+mkdir dist &amp;&amp; tar --zstd -xf ollama.tar.zst -C dist
+OLLAMA_HOST=127.0.0.1:11499 taskset -c 0-3 dist/bin/ollama serve &amp;
+OLLAMA_HOST=127.0.0.1:11499 dist/bin/ollama pull llama3.1:8b
+curl -s 127.0.0.1:11499/api/generate -d '{"model":"llama3.1:8b","prompt":"...","stream":false,
+  "options":{"num_predict":200,"temperature":0,"seed":42,"num_thread":4}}' | jq '.eval_count/.eval_duration*1e9'</code></pre>
+<p>Weiterführende Informationen: Wenn Sie <a href="../../n8n-self-hosted-requirements/">n8n parallel zu Ollama betreiben</a> möchten, rechnen Sie dessen Speicherbedarf von 555 bis 850 MB zu den oben genannten RAM-Werten hinzu. Nutzen Sie ein Deployment-Panel? <a href="../../dokploy-vs-coolify/">Coolify oder Dokploy benötigen zusätzlich jeweils etwa 600 MB RAM</a>.</p>
+<p class="note">Einige Links auf dieser Seite sind Affiliate-Links: Wenn Sie darüber einen Kauf tätigen, erhalten wir möglicherweise eine Provision, ohne dass Ihnen zusätzliche Kosten entstehen. Messwerte werden niemals zugunsten eines Sponsors verändert.</p>
+</main>
+<footer><div class="wrap">SelfHostLab · 2026</div></footer>
+
+</body></html>
